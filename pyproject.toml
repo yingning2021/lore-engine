@@ -17,6 +17,8 @@ keywords = [
     "education",
     "notes",
     "gemini",
+    "bailian",
+    "alibaba-cloud",
     "multimodal",
     "video-processing",
     "pdf",
@@ -53,6 +55,12 @@ dev = [
     "pytest-cov>=7.0.0",
     "ruff>=0.14.0",
     "black>=25.9.0",
+]
+bailian = [
+    "dashscope>=1.24.6",
+]
+all = [
+    "lore-engine[dev,bailian]",
 ]
 
 [project.urls]

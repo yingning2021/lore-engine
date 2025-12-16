@@ -20,7 +20,9 @@ class Config:
         """
         self.default_config = {
             # api_key is now loaded separately
-            "model_name": "gemini-2.5-flash",
+            "llm_provider": "gemini",  # Options: "gemini" or "bailian"
+            "model_name": "gemini-2.5-flash",  # For Gemini
+            "text_model_name": None,  # Optional separate model for text-only (Bailian)
             "temperature": 0.7,
             "top_p": 0.95,
             "top_k": 64,
@@ -49,42 +51,50 @@ class Config:
     def _load_api_keys(self) -> List[str]:
         """
         Loads API keys from .env file or environment variables.
-        
-        Looks for .env file in the project root (parent of src/) and loads
-        API keys in the format: GEMINI_API_KEY_1, GEMINI_API_KEY_2, etc.
-        
-        Fallback: Also supports GEMINI_API_KEY (single key or comma-separated)
+
+        Supports both Gemini and Bailian (DashScope) API keys:
+        - Gemini: GEMINI_API_KEY_1, GEMINI_API_KEY_2, etc. or GEMINI_API_KEY
+        - Bailian: DASHSCOPE_API_KEY_1, DASHSCOPE_API_KEY_2, etc. or DASHSCOPE_API_KEY
+
+        The provider is determined by the llm_provider config value.
         """
         # Load .env file from project root (parent of src/)
-        # This works regardless of where the script is run from
         project_root = Path(__file__).parent.parent
         env_path = project_root / '.env'
-        
+
         if env_path.exists():
             load_dotenv(env_path)
             logger.debug(f"Loaded .env file from {env_path}")
-        
-        # Try loading numbered API keys (GEMINI_API_KEY_1, GEMINI_API_KEY_2, ...)
+
+        # Determine which API key prefix to use based on provider
+        provider = self.config.get("llm_provider", "gemini").lower()
+
+        if provider == "bailian":
+            key_prefix = "DASHSCOPE_API_KEY"
+        else:  # Default to Gemini
+            key_prefix = "GEMINI_API_KEY"
+
+        # Try loading numbered API keys (e.g., GEMINI_API_KEY_1, GEMINI_API_KEY_2, ...)
         api_keys = []
         idx = 1
         while True:
-            key = os.getenv(f"GEMINI_API_KEY_{idx}")
+            key = os.getenv(f"{key_prefix}_{idx}")
             if key:
                 api_keys.append(key.strip())
                 idx += 1
             else:
                 break
-        
+
         if api_keys:
-            logger.info(f"Loaded {len(api_keys)} API key(s) from environment (GEMINI_API_KEY_1, _2, ...)")
+            logger.info(f"Loaded {len(api_keys)} API key(s) from environment ({key_prefix}_1, _2, ...)")
             return api_keys
-        
-        # Fallback to single GEMINI_API_KEY (supports comma-separated)
-        env_api_key = os.getenv("GEMINI_API_KEY")
+
+        # Fallback to single API key (supports comma-separated)
+        env_api_key = os.getenv(key_prefix)
         if env_api_key:
-            logger.info("Loaded API keys from GEMINI_API_KEY environment variable.")
+            logger.info(f"Loaded API keys from {key_prefix} environment variable.")
             return [key.strip() for key in env_api_key.split(',')]
-            
+
         return []
 
     def _load_config(self, config_path: str) -> Dict[str, Any]:
@@ -118,6 +128,7 @@ class Config:
         """
         arg_to_config_map = {
             "model": "model_name",
+            "provider": "llm_provider",
             "pages_per_chunk": "pages_per_chunk",
             "lines_per_chunk": "lines_per_chunk",
             "screenshots_per_minute": "screenshots_per_minute",

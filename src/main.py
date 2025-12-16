@@ -50,10 +50,12 @@ def parse_arguments():
                       help="Type of content being processed (overrides config)")
     parser.add_argument("--custom-prompt", help="Path to a file containing a custom prompt (overrides config)")
     parser.add_argument("--output-prefix", help="Prefix for output files (overrides config)")
-    parser.add_argument("--model", help="Gemini model to use (overrides config)")
+    parser.add_argument("--model", help="LLM model to use (overrides config)")
+    parser.add_argument("--provider", choices=["gemini", "bailian"],
+                      help="LLM provider to use: 'gemini' (Google) or 'bailian' (Alibaba Cloud). Default: gemini")
 
     # API configuration
-    parser.add_argument("--api-key", help="Gemini API key(s). Separate multiple keys with commas. Overrides config and environment variables.")
+    parser.add_argument("--api-key", help="API key(s) for the LLM provider. Separate multiple keys with commas. Overrides config and environment variables.")
 
     # Interactive and default options
     parser.add_argument("-d", "--defaults", action="store_true", help="Run with default settings and skip interactive prompts if possible.")
